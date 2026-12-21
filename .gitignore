@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+logs/
+dagster_home/*
+!dagster_home/dagster.yaml
+.pytest_cache/
+*.egg-info/

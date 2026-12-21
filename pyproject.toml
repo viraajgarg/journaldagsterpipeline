@@ -1,0 +1,38 @@
+[project]
+name = "journal-dagster-pipeline"
+version = "1.0.0"
+description = "Weekly IP India Designs journal pipeline on Dagster (open source)"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "dagster>=1.9",
+    "dagster-webserver>=1.9",
+    "requests>=2.32",
+    "beautifulsoup4>=4.12",
+    "pdfplumber>=0.11",
+    "PyYAML>=6",
+    "psycopg[binary]>=3.2",
+    "google-auth>=2.30",
+    # pdf2image (JournalDesignImageExtractor), same as C:\workarea\pdf2Image\implementation
+    "pymupdf>=1.26",
+    "numpy>=2",
+    "opencv-python-headless>=4.10",
+    "rapidocr>=3.4",
+    "onnxruntime>=1.20",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "reportlab"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["journal_dagster*"]
+
+[tool.dagster]
+module_name = "journal_dagster.definitions"
+code_location_name = "journal_pipeline"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,29 @@
+# Dagster instance settings (DAGSTER_HOME = this folder; set by scripts\start_dagster.ps1).
+# Run history, schedule/sensor state and logs are kept here in SQLite.
+
+telemetry:
+  enabled: false
+
+# Show the pipeline's own log lines (logger "journal_dagster.*") in the Dagster UI.
+python_logs:
+  python_log_level: INFO
+  managed_python_loggers:
+    - journal_dagster
+
+run_queue:
+  max_concurrent_runs: 3
+  tag_concurrency_limits:
+    # never two processing runs at once (they share the government site and the local API)
+    - key: "journal/job"
+      value: "processing"
+      limit: 1
+
+# Keep schedule/sensor tick history for 30 days
+retention:
+  schedule:
+    purge_after_days: 30
+  sensor:
+    purge_after_days:
+      skipped: 7
+      failure: 30
+      success: 30

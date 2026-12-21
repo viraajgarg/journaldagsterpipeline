@@ -1,0 +1,75 @@
+# Journal pipeline configuration (Dagster, runs natively on Windows).
+# Restart Dagster (scripts\start_dagster.ps1) after changing the schedule section.
+
+timezone: Asia/Kolkata
+
+schedule:
+  # JournalDownloader: 5:00 pm every Friday, IST (cron is read in the timezone above)
+  cron: "0 17 * * 5"
+  # Fallback: 12:00 noon on Saturday, only if Friday's journal was not downloaded
+  # (Friday's run did not happen, failed, or found no journal yet). It downloads Friday's journal.
+  fallback_cron: "0 12 * * 6"
+  enabled: true                # false = the schedules start switched off in the Dagster UI
+
+sensors:
+  # How often the "listener" sensors look at the processing folders
+  poll_seconds: 60
+  # The journal-PDF sensor looks at processing/{dd-MM-yyyy} folders this many days back
+  lookback_days: 7
+  enabled: true
+
+paths:
+  processing_root: "c:/workarea/processing"      # {processing_root}/{dd-MM-yyyy}/{Component}/...
+  log_dir: "c:/workarea/design/journaldagsterpipeline/logs"
+  service_account_file: "C:/workarea/configuration/legalspace-516204-a0ed93ad3255.json"
+
+journal_site:
+  list_url: "https://search.ipindia.gov.in/IPOJournal/Journal/Patent"
+  # Download buttons are POST forms; the button text must match one of these parts.
+  design_parts: ["Part IV - Designs", "Part V - Designs", "Part VI - Designs", "Part VII - Designs"]
+  timeout_seconds: 120
+  retries: 10                  # retries on timeout before the exception is logged
+  retry_backoff_seconds: 15
+
+design_search:
+  image_url: "https://search.ipindia.gov.in/DesignSearch/DesignSearch/GetCaptchaImage?application_number={designNumber}"
+  details_url: "https://search.ipindia.gov.in/DesignSearch/DESIGNSEARCH/ViewPopupApplicationDetails"
+  details_retries: 4
+  image_retries: 2
+  timeout_seconds: 60
+  pause_between_designs_seconds: 1     # be polite to the government site
+  workers: 4
+
+design_pdf:
+  timeout_seconds: 180
+  retries: 4
+  workers: 4
+
+image_extractor:
+  workers: 6          # pdf2image worker processes (each ~0.6 GB RAM)
+
+api:
+  base_url: "http://localhost:8000/api/v1"
+  # Login credentials come from .env / the environment: JOURNAL_API_EMAIL / JOURNAL_API_PASSWORD
+  timeout_seconds: 300
+  retries: 3
+  # name sent to /embeddings/dino and /embeddings/premium: "design_num_id" or "file_name"
+  embedding_name: design_num_id
+
+database:
+  # Read-only lookups (SELECT "ID" ...). Overridden by the DATABASE_URL environment variable.
+  url: "postgresql+psycopg://postgres:postgres@localhost:5432/designdb"
+
+secondary_images:
+  # Value written into designs."IMAGES"."IMAGE": {image_root}{file name}.
+  # Empty = the file's full path in JournalDesignImageExtractor/output.
+  image_root: ""
+  exclude_views: ["PERSPECTIVE_VIEW_1", "PERSPECTIVE_VIEW", "ISOMETRIC_VIEW", "ISOMETRIC_VIEW_1"]
+
+email:
+  enabled: true                            # false = the report is only saved in _status/report.html
+  to: ["consult.ai@vikramgarg.in"]
+  sender: "support@vikramgarg.in"          # SUPPORT_ALIAS_EMAIL
+  sender_name: "Support"                   # SUPPORT_ALIAS_EMAIL_NAME
+  # Gmail API via service account with domain-wide delegation, impersonating `sender`
+  scopes: ["https://www.googleapis.com/auth/gmail.send"]
